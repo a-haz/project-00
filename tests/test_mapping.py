@@ -66,3 +66,39 @@ def test_nearest_free_cell():
     g = OccupancyGrid(2, 2, 0.1)
     g.log_odds[10, 10] = 5.0
     assert g.nearest_free_cell(10, 10) != (10, 10)
+
+
+def test_bresenham_steps_are_neighbours_in_every_octant():
+    for x1, y1 in [(5, 2), (2, 5), (-2, 5), (-5, 2), (-5, -2), (-2, -5), (2, -5), (5, -2)]:
+        cells = bresenham(0, 0, x1, y1)
+        assert cells[0] == (0, 0)
+        assert cells[-1] == (x1, y1)
+        assert len(cells) == max(abs(x1), abs(y1)) + 1
+        for (ax, ay), (bx, by) in zip(cells, cells[1:], strict=False):
+            assert max(abs(bx - ax), abs(by - ay)) == 1
+
+
+def test_missed_beams_mark_their_end_cell_free():
+    # The walls are out of range, so no beam hits anything.
+    world = World(20, 20)
+    lidar = Lidar2D(num_beams=90, fov=2 * math.pi, max_range=3.0, noise_std=0.0)
+    g = OccupancyGrid(20, 20, 0.1)
+    scan = lidar.scan(Pose(10.0, 10.0, 0.0), world)
+    assert not scan.hit_mask.any()
+    g.update(scan)
+
+    ex, ey = scan.endpoints()[0]
+    cx, cy = g.world_to_grid(ex, ey)
+    assert g.log_odds[cy, cx] < 0.0
+    assert g.log_odds.max() == 0.0
+
+
+def test_repeated_updates_saturate_at_clamp():
+    world = World(6, 6, obstacles=[Rectangle(3.9, 0.0, 0.2, 6.0)])
+    lidar = Lidar2D(num_beams=180, fov=2 * math.pi, max_range=10.0, noise_std=0.0)
+    g = OccupancyGrid(6, 6, 0.1, l_clamp=3.0)
+    scan = lidar.scan(Pose(2.0, 3.0, 0.0), world)
+    for _ in range(20):
+        g.update(scan)
+    assert g.log_odds.max() == 3.0
+    assert g.log_odds.min() == -3.0
