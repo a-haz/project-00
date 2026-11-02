@@ -29,6 +29,7 @@ import numpy as np
 from .control import PurePursuit
 from .geometry import Pose
 from .mapping import OccupancyGrid
+from .mapping.occupancy_grid import nearest_free as _nearest_free
 from .planning import astar
 from .robot import DiffDriveRobot
 from .sensors import Lidar2D, ThermalSensor
@@ -67,23 +68,6 @@ class NavResult:
     collisions: int
     goal_estimate: np.ndarray | None
     history: list[StepRecord] = field(default_factory=list, repr=False)
-
-
-def _nearest_free(blocked: np.ndarray, cell: tuple[int, int], max_radius: int = 40):
-    """Closest non-blocked cell to ``cell`` (a ring-by-ring spiral search)."""
-    cx, cy = cell
-    h, w = blocked.shape
-    if 0 <= cx < w and 0 <= cy < h and not blocked[cy, cx]:
-        return cell
-    for r in range(1, max_radius + 1):
-        for dy in range(-r, r + 1):
-            for dx in range(-r, r + 1):
-                if max(abs(dx), abs(dy)) != r:
-                    continue
-                nx, ny = cx + dx, cy + dy
-                if 0 <= nx < w and 0 <= ny < h and not blocked[ny, nx]:
-                    return nx, ny
-    return None
 
 
 class Navigator:

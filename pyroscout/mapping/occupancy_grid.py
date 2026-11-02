@@ -48,6 +48,25 @@ def bresenham(x0: int, y0: int, x1: int, y1: int):
     return cells
 
 
+def nearest_free(blocked: np.ndarray, cell: tuple[int, int], max_radius: int = 40):
+    """Closest non-blocked cell to ``cell`` in a boolean grid, or ``None``.
+
+    Searches ring by ring (Chebyshev radius 0, 1, ..., ``max_radius``), so the
+    cell itself is returned when it is free.
+    """
+    cx, cy = cell
+    h, w = blocked.shape
+    for r in range(max_radius + 1):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dx), abs(dy)) != r:
+                    continue  # only the ring at radius r
+                nx, ny = cx + dx, cy + dy
+                if 0 <= nx < w and 0 <= ny < h and not blocked[ny, nx]:
+                    return nx, ny
+    return None
+
+
 class OccupancyGrid:
     """A 2D probabilistic occupancy grid aligned with the world origin."""
 
@@ -209,13 +228,4 @@ class OccupancyGrid:
         self, cx: int, cy: int, occ_threshold: float = 0.65, max_radius: int = 40
     ) -> tuple[int, int] | None:
         """Spiral outwards from ``(cx, cy)`` to the closest non-blocked cell."""
-        blocked = self.prob > occ_threshold
-        for r in range(max_radius + 1):
-            for dy in range(-r, r + 1):
-                for dx in range(-r, r + 1):
-                    if max(abs(dx), abs(dy)) != r:
-                        continue  # only the ring at radius r
-                    nx, ny = cx + dx, cy + dy
-                    if self.in_bounds(nx, ny) and not blocked[ny, nx]:
-                        return nx, ny
-        return None
+        return nearest_free(self.prob > occ_threshold, (cx, cy), max_radius)

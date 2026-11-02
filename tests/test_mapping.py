@@ -1,8 +1,10 @@
 import math
 
+import numpy as np
+
 from pyroscout.geometry import Pose
 from pyroscout.mapping import OccupancyGrid
-from pyroscout.mapping.occupancy_grid import bresenham
+from pyroscout.mapping.occupancy_grid import bresenham, nearest_free
 from pyroscout.sensors import Lidar2D
 from pyroscout.world import Rectangle, World
 
@@ -66,6 +68,17 @@ def test_nearest_free_cell():
     g = OccupancyGrid(2, 2, 0.1)
     g.log_odds[10, 10] = 5.0
     assert g.nearest_free_cell(10, 10) != (10, 10)
+
+
+def test_nearest_free_searches_ring_by_ring():
+    blocked = np.zeros((5, 5), dtype=bool)
+    assert nearest_free(blocked, (2, 2)) == (2, 2)  # a free cell is its own answer
+    blocked[1:4, 1:4] = True
+    x, y = nearest_free(blocked, (2, 2))
+    assert max(abs(x - 2), abs(y - 2)) == 2  # first free ring around the block
+    assert nearest_free(blocked, (-3, 2))[0] == 0  # starting outside the grid is fine
+    assert nearest_free(np.ones((5, 5), dtype=bool), (2, 2)) is None
+    assert nearest_free(blocked, (2, 2), max_radius=1) is None
 
 
 def test_bresenham_steps_are_neighbours_in_every_octant():
