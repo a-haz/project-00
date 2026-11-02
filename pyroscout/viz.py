@@ -153,6 +153,16 @@ def _frames(result: NavResult, stride: int, max_frames: int):
     return idx
 
 
+def _frame_title(result: NavResult, frame_i: int) -> str:
+    """GIF title for ``result.history[frame_i]``, timed with the run's own ``dt``."""
+    dt = result.sim_time / result.steps if result.steps else 0.0
+    rec = result.history[frame_i]
+    return (
+        f"PyroScout: {rec.state.value.upper()}   "
+        f"t = {frame_i * dt:4.1f}s   step {frame_i + 1}/{result.steps}"
+    )
+
+
 def animate(
     result: NavResult,
     world: World,
@@ -170,11 +180,7 @@ def animate(
         rec = result.history[frame_i]
         _draw_truth(axL, world, rec, robot_radius)
         _draw_belief(axR, world, rec, robot_radius)
-        fig.suptitle(
-            f"PyroScout: {rec.state.value.upper()}   "
-            f"t = {frame_i * 0.1:4.1f}s   step {frame_i + 1}/{result.steps}",
-            fontsize=12, fontweight="bold",
-        )
+        fig.suptitle(_frame_title(result, frame_i), fontsize=12, fontweight="bold")
 
     anim = FuncAnimation(fig, update, frames=idx, blit=False)
     anim.save(out_path, writer=PillowWriter(fps=fps))
