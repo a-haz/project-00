@@ -65,7 +65,8 @@ The navigator has four states:
   mapped free space and unknown space) to grow the map.
 - `NAVIGATING`: the victim has been detected. Plan to the estimated position and
   replan as the map changes. If there is no path yet, explore toward it.
-- `REACHED`: the robot is at the victim.
+- `REACHED`: the robot is within 0.5 m of the estimated victim position (the
+  thermal estimate, not the true position).
 - `FAILED`: for 80 steps in a row there was nothing reachable to drive to: no
   reachable frontier and, if the victim has been seen, no path to it.
 
