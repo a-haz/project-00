@@ -59,3 +59,22 @@ def test_robot_clamps_velocity():
     r = DiffDriveRobot(0, 0, 0.0, v_max=1.0, omega_max=1.0)
     r.step(100.0, 0.0, 1.0)
     assert abs(r.x - 1.0) < 1e-9  # clamped to v_max
+
+
+def test_robot_clamps_turn_rate():
+    r = DiffDriveRobot(0, 0, 0.0, v_max=1.0, omega_max=1.0)
+    r.step(0.0, 100.0, 1.0)
+    assert abs(r.theta - 1.0) < 1e-9  # clamped to omega_max for 1 s
+
+
+def test_robot_clamps_reverse_velocity():
+    r = DiffDriveRobot(0, 0, 0.0, v_max=1.0, omega_max=1.0)
+    r.step(-100.0, 0.0, 1.0)
+    assert abs(r.x + 1.0) < 1e-9  # clamped to -v_max, so it backs up 1 m
+
+
+def test_robot_heading_wraps_to_pi():
+    r = DiffDriveRobot(0, 0, 3.0, omega_max=10)
+    r.step(0.0, 1.0, 1.0)
+    # 3 + 1 = 4 rad is past pi, so it wraps to 4 - 2*pi.
+    assert abs(r.theta - (4.0 - 2 * math.pi)) < 1e-9
